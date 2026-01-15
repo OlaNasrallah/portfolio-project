@@ -1,0 +1,206 @@
+
+
+splash xml
+ <ImageView
+        android:id="@+id/ivLogo"
+        android:layout_width="140dp"
+        android:layout_height="140dp"
+        android:src="@drawable/ic_launcher_background"
+        android:contentDescription="App Logo"
+        android:scaleType="centerInside"/>
+
+    <TextView
+        android:id="@+id/tvAppName"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="Foodie"
+        android:textSize="22sp"
+        android:textStyle="bold"
+        android:layout_marginTop="12dp"/>
+
+    <TextView
+        android:id="@+id/tvDesc"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="تطبيق لإدارة الطلبات والقائمة — استعرض الأطباق واطلب بسهولة"
+        android:textSize="14sp"
+        android:gravity="center"
+        android:padding="8dp"
+        android:layout_marginTop="8dp"
+        android:layout_marginStart="24dp"
+        android:layout_marginEnd="24dp"/>
+
+
+
+
+splash java 
+    private ActivitySplashBinding binding;
+    private static final long SPLASH_DELAY = 2500;
+    private SharedPrefManager prefManager;
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        binding=ActivitySplashBinding.inflate(getLayoutInflater());
+        setContentView(binding.getRoot());
+
+        prefManager = new SharedPrefManager(this);
+
+        Animation fade = new AlphaAnimation(0f, 1f);
+        fade.setDuration(900);
+        binding.ivLogo.startAnimation(fade);
+        binding.tvAppName.startAnimation(fade);
+        binding.tvDesc.startAnimation(fade);
+
+
+        new Handler(Looper.getMainLooper()).postDelayed(() -> {
+            if (prefManager.isFirstLaunch()) {
+                startActivity(new Intent(SplashActivity.this, OnboardingActivity.class));
+            } else {
+                if (prefManager.isLoggedIn()) {
+                    startActivity(new Intent(SplashActivity.this, MainActivity.class));
+                } else {
+                    startActivity(new Intent(SplashActivity.this, AuthActivity.class));
+                }
+            }
+            finish();
+        }, SPLASH_DELAY);
+    }
+
+
+
+
+
+
+
+
+on boarding xml
+        
+    <androidx.viewpager2.widget.ViewPager2
+        android:id="@+id/viewPager"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"/>
+
+    <com.google.android.material.tabs.TabLayout
+        android:id="@+id/tabLayout"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        app:tabIndicatorColor="@color/orange"
+        app:tabSelectedTextColor="@color/orange"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        android:layout_marginBottom="16dp"/>
+
+
+
+        auth xml<LinearLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/main"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    tools:context=".ui.auth.AuthActivity">
+
+
+    <com.google.android.material.tabs.TabLayout
+        android:id="@+id/tabLayout"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        app:tabIndicatorColor="#FF3B00"
+        app:tabSelectedTextColor="#FF3B00"
+        app:tabTextColor="#888888"/>
+
+    <androidx.viewpager2.widget.ViewPager2
+        android:id="@+id/viewPager"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"/>
+</LinearLayout>
+
+
+
+on boarding java 
+public class OnboardingActivity extends AppCompatActivity implements OnBoardingFragment.OnboardingNavListener{
+    private ActivityOnboardingBinding binding;
+    private List<Fragment> fragments;
+    private int currentPage = 0;
+    private SharedPrefManager prefManager;
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        binding = ActivityOnboardingBinding.inflate(getLayoutInflater());
+        setContentView(binding.getRoot());
+
+        prefManager = new SharedPrefManager(this);
+
+        fragments = new ArrayList<>();
+        fragments.add(OnBoardingFragment.newInstance(
+                "Discover Your Next Favorite Dish",
+                "Explore a world of flavors with Foodie. Find the perfect meal for any occasion...",
+                R.drawable.ic_launcher_background, false));
+        fragments.add(OnBoardingFragment.newInstance(
+                "Explore and Choose",
+                "Browse cuisines, from local favorites to international delights...",
+                R.drawable.ic_launcher_background, false));
+        fragments.add(OnBoardingFragment.newInstance(
+                "Ready to order?",
+                "Browse local restaurants and order your favorite food.",
+                R.drawable.ic_launcher_background, true));
+
+
+
+        FragmentStateAdapter adapter = new FragmentStateAdapter(this) {
+            @NonNull
+            @Override
+            public Fragment createFragment(int position) {
+                return fragments.get(position);
+            }
+
+            @Override
+            public int getItemCount() {
+                return fragments.size();
+            }
+        };
+
+        binding.viewPager.setAdapter(adapter);
+
+
+
+        new TabLayoutMediator(binding.tabLayout, binding.viewPager,
+                (tab, position) -> {}).attach();
+
+        binding.viewPager.registerOnPageChangeCallback(new ViewPager2.OnPageChangeCallback() {
+            @Override
+            public void onPageSelected(int position) {
+                currentPage = position;
+            }
+        });
+
+    }
+
+    @Override
+    public void onNext() {
+        if (currentPage < fragments.size() - 1) {
+            binding.viewPager.setCurrentItem(currentPage + 1, true);
+        }
+    }
+
+    @Override
+    public void onBack() {
+        if (currentPage > 0) {
+            binding.viewPager.setCurrentItem(currentPage - 1, true);
+        }
+    }
+
+    @Override
+    public void onSkip() {
+        binding.viewPager.setCurrentItem(fragments.size() - 1, true);
+    }
+
+    @Override
+    public void onGetStarted() {
+        prefManager.setFirstLaunch(false);
+        startActivity(new Intent(this, AuthActivity.class));
+        finish();
+    }}
